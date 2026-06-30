@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Real Estate Portfolio Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --blue: #58a6ff;
+    --green: #3fb950;
+    --red: #f85149;
+    --orange: #d29922;
+    --purple: #bc8cff;
+    --teal: #39d353;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #1f6feb, #58a6ff);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  .logo-text { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; }
+  .logo-sub  { font-size: 11px; color: var(--muted); font-weight: 400; margin-top: 1px; }
+
+  .header-meta {
+    display: flex; align-items: center; gap: 20px;
+  }
+
+  .badge {
+    font-size: 11px; font-weight: 500;
+    padding: 4px 10px; border-radius: 20px;
+    background: rgba(88,166,255,0.1);
+    color: var(--blue);
+    border: 1px solid rgba(88,166,255,0.2);
+  }
+
+  .last-updated { font-size: 12px; color: var(--muted); }
+
+  /* ── MAIN LAYOUT ── */
+  main { padding: 28px 32px; max-width: 1600px; margin: 0 auto; }
+
+  /* ── FILTER BAR ── */
+  .filter-bar {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 28px; flex-wrap: wrap;
+  }
+
+  .filter-label { font-size: 12px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.6px; }
+
+  .month-btns { display: flex; gap: 4px; }
+
+  .month-btn {
+    padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all 0.15s;
+  }
+
+  .month-btn:hover { border-color: var(--blue); color: var(--text); }
+
+  .month-btn.active {
+    background: rgba(88,166,255,0.15);
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+
+  .filter-divider { width: 1px; height: 24px; background: var(--border); }
+
+  select {
+    padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-size: 13px; font-family: 'Inter', sans-serif;
+    cursor: pointer; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b949e' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 30px;
+  }
+
+  select:focus { outline: none; border-color: var(--blue); }
+
+  /* ── KPI CARDS ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .kpi-card:hover { border-color: #484f58; }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    border-radius: 12px 12px 0 0;
+  }
+
+  .kpi-card.blue::before   { background: linear-gradient(90deg, #1f6feb, #58a6ff); }
+  .kpi-card.green::before  { background: linear-gradient(90deg, #2da44e, #3fb950); }
+  .kpi-card.red::before    { background: linear-gradient(90deg, #b91c1c, #f85149); }
+  .kpi-card.purple::before { background: linear-gradient(90deg, #8250df, #bc8cff); }
+  .kpi-card.orange::before { background: linear-gradient(90deg, #9a6700, #d29922); }
+
+  .kpi-label { font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; }
+  .kpi-value { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; line-height: 1; margin-bottom: 8px; }
+  .kpi-sub   { font-size: 12px; color: var(--muted); }
+  .kpi-delta { font-size: 12px; font-weight: 500; }
+  .kpi-delta.pos { color: var(--green); }
+  .kpi-delta.neg { color: var(--red); }
+
+  /* ── SECTION TITLE ── */
+  .section-title {
+    font-size: 13px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.6px;
+    margin-bottom: 16px; margin-top: 8px;
+  }
+
+  /* ── CHART GRID ── */
+  .chart-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .chart-grid-3 {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+
+  .chart-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 18px;
+  }
+
+  .chart-title { font-size: 14px; font-weight: 600; }
+  .chart-note  { font-size: 11px; color: var(--muted); background: rgba(210,153,34,0.1); color: var(--orange); border: 1px solid rgba(210,153,34,0.2); padding: 3px 8px; border-radius: 4px; }
+
+  .chart-wrap { position: relative; }
+
+  /* ── OWNERSHIP TABLE ── */
+  .ownership-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .owner-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .owner-card:hover, .owner-card.active {
+    border-color: var(--blue);
+    background: rgba(88,166,255,0.05);
+  }
+
+  .owner-name { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .owner-props { font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+  .owner-net { font-size: 20px; font-weight: 700; }
+  .owner-net.pos { color: var(--green); }
+  .owner-net.neg { color: var(--red); }
+  .owner-collect { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* ── PROPERTY TABLE ── */
+  .table-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+
+  .table-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    gap: 12px; flex-wrap: wrap;
+  }
+
+  .table-title { font-size: 14px; font-weight: 600; }
+  .table-count { font-size: 12px; color: var(--muted); }
+
+  .search-input {
+    padding: 7px 12px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--surface2); color: var(--text); font-size: 13px; font-family: 'Inter', sans-serif;
+    width: 220px;
+  }
+
+  .search-input:focus { outline: none; border-color: var(--blue); }
+  .search-input::placeholder { color: var(--muted); }
+
+  .table-controls { display: flex; align-items: center; gap: 10px; }
+
+  .data-table { width: 100%; border-collapse: collapse; }
+
+  .data-table th {
+    font-size: 11px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.5px;
+    padding: 10px 16px; text-align: left;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer; user-select: none;
+    white-space: nowrap;
+  }
+
+  .data-table th:hover { color: var(--text); }
+  .data-table th.sorted { color: var(--blue); }
+
+  .data-table td {
+    padding: 11px 16px; font-size: 13px;
+    border-bottom: 1px solid rgba(48,54,61,0.5);
+    white-space: nowrap;
+  }
+
+  .data-table tbody tr:hover { background: rgba(255,255,255,0.03); }
+  .data-table tbody tr:last-child td { border-bottom: none; }
+
+  .status-badge {
+    font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 4px;
+  }
+
+  .status-rented    { background: rgba(63,185,80,0.1);  color: #3fb950; border: 1px solid rgba(63,185,80,0.2); }
+  .status-sold      { background: rgba(139,148,158,0.1); color: #8b949e; border: 1px solid rgba(139,148,158,0.2); }
+  .status-held      { background: rgba(210,153,34,0.1); color: #d29922; border: 1px solid rgba(210,153,34,0.2); }
+  .status-office    { background: rgba(188,140,255,0.1); color: #bc8cff; border: 1px solid rgba(188,140,255,0.2); }
+
+  .num-pos { color: var(--green); font-weight: 500; }
+  .num-neg { color: var(--red); font-weight: 500; }
+  .num-zero { color: var(--muted); }
+
+  /* ── PAGINATION ── */
+  .pagination {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .page-info { font-size: 12px; color: var(--muted); }
+
+  .page-btns { display: flex; gap: 4px; }
+
+  .page-btn {
+    padding: 5px 10px; border-radius: 5px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted); font-size: 12px;
+    cursor: pointer; transition: all 0.15s;
+  }
+
+  .page-btn:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+  .page-btn.active { background: rgba(88,166,255,0.15); border-color: var(--blue); color: var(--blue); }
+  .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 1100px) {
+    .chart-grid-3 { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 768px) {
+    main { padding: 16px; }
+    header { padding: 0 16px; }
+    .chart-grid-2, .chart-grid-3 { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* ── WATERFALL / LEGEND ── */
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  .divider { height: 1px; background: var(--border); margin: 8px 0 24px; }
+
+  .pl-note {
+    background: rgba(210,153,34,0.08);
+    border: 1px solid rgba(210,153,34,0.2);
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 12px;
+    color: var(--orange);
+    margin-bottom: 16px;
+  }
+
+  .upload-btn {
+    padding: 7px 14px; border-radius: 6px; border: 1px solid var(--blue);
+    background: rgba(88,166,255,0.1); color: var(--blue); font-size: 12px; font-weight: 500;
+    cursor: pointer; transition: all 0.15s; font-family: 'Inter', sans-serif;
+  }
+  .upload-btn:hover { background: rgba(88,166,255,0.2); }
+
+  #fileInput { display: none; }
+
+  .refresh-note {
+    font-size: 11px; color: var(--muted);
+    margin-top: 6px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🏘</div>
+    <div>
+      <div class="logo-text">Portfolio Dashboard</div>
+      <div class="logo-sub">Real Estate Management · 2026</div>
+    </div>
+  </div>
+  <div class="header-meta">
+    <span class="badge" id="activePeriodBadge">Jan – May 2026</span>
+    <label class="upload-btn" title="Reload with updated Excel files">
+      ⬆ Update Data
+      <input type="file" id="fileInput" accept=".xlsx" multiple>
+    </label>
+    <span class="last-updated" id="lastUpdated">Data: Jan–May 2026</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- FILTER BAR -->
+  <div class="filter-bar">
+    <span class="filter-label">Period</span>
+    <div class="month-btns" id="monthBtns">
+      <button class="month-btn active" data-month="-1">All Months</button>
+      <button class="month-btn" data-month="0">Jan</button>
+      <button class="month-btn" data-month="1">Feb</button>
+      <button class="month-btn" data-month="2">Mar</button>
+      <button class="month-btn" data-month="3">Apr</button>
+      <button class="month-btn" data-month="4">May</button>
+    </div>
+    <div class="filter-divider"></div>
+    <span class="filter-label">Ownership</span>
+    <select id="ownershipFilter">
+      <option value="">All Entities</option>
+      <option value="SKY">SKY</option>
+      <option value="7 Star">7 Star</option>
+      <option value="Thera">Thera</option>
+      <option value="SUSHIK LLC">SUSHIK LLC</option>
+      <option value="Ritwik">Ritwik</option>
+      <option value="Avinash">Avinash</option>
+    </select>
+    <span class="filter-label">Status</span>
+    <select id="statusFilter">
+      <option value="">All Statuses</option>
+      <option value="Rented">Rented</option>
+      <option value="Held for Sale">Held for Sale</option>
+      <option value="Sold">Sold</option>
+      <option value="Office">Office</option>
+    </select>
+  </div>
+
+  <!-- KPI CARDS -->
+  <div class="kpi-grid">
+    <div class="kpi-card green">
+      <div class="kpi-label">Rental Collection</div>
+      <div class="kpi-value" id="kpiCollection">—</div>
+      <div class="kpi-sub" id="kpiCollectionSub">Gross cash received</div>
+    </div>
+    <div class="kpi-card red">
+      <div class="kpi-label">Total Outflows</div>
+      <div class="kpi-value" id="kpiOutflows">—</div>
+      <div class="kpi-sub" id="kpiOutflowsSub">All operating expenses</div>
+    </div>
+    <div class="kpi-card blue">
+      <div class="kpi-label">Net Cashflow</div>
+      <div class="kpi-value" id="kpiNet">—</div>
+      <div class="kpi-sub" id="kpiNetSub">Collection minus outflows</div>
+    </div>
+    <div class="kpi-card purple">
+      <div class="kpi-label">Portfolio Size</div>
+      <div class="kpi-value">205 <span style="font-size:15px;color:var(--muted)">/ 220</span></div>
+      <div class="kpi-sub">Rented · 93.2% occupancy</div>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-label">Mortgage Cost</div>
+      <div class="kpi-value" id="kpiMortgage">—</div>
+      <div class="kpi-sub" id="kpiMortgageSub">Interest + Principal</div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 1: Cashflow overview + Expense donut -->
+  <p class="section-title">Cashflow Overview</p>
+  <div class="chart-grid-3">
+    <div class="chart-card">
+      <div class="chart-header">
+        <span class="chart-title">Monthly Collection vs Outflows</span>
+      </div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="barChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <span class="chart-title">Net Cashflow Trend</span>
+      </div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="lineChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <span class="chart-title">Expense Breakdown</span>
+        <span id="expenseChartPeriod" style="font-size:11px;color:var(--muted)">YTD</span>
+      </div>
+      <div class="chart-wrap" style="height:180px">
+        <canvas id="donutChart"></canvas>
+      </div>
+      <div class="legend" id="expenseLegend"></div>
+    </div>
+  </div>
+
+  <!-- P&L SECTION -->
+  <p class="section-title">P&amp;L Summary <span style="font-weight:400;color:var(--muted);font-size:11px">(Accrual basis)</span></p>
+  <div class="pl-note">
+    ⚠ P&amp;L income data (Rental Income, Other Income) is fully populated for <strong>Jan – Feb 2026</strong> only. Mar–May P&amp;L entries are still being booked. Cashflow data above is complete for all months.
+  </div>
+
+  <div class="chart-grid-2">
+    <div class="chart-card">
+      <div class="chart-header">
+        <span class="chart-title">P&amp;L — Revenue vs Expenses vs NOI</span>
+        <span class="chart-note">Jan–Feb complete</span>
+      </div>
+      <div class="chart-wrap" style="height:230px">
+        <canvas id="plBarChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <span class="chart-title">Income Waterfall (Jan + Feb)</span>
+      </div>
+      <div class="chart-wrap" style="height:230px">
+        <canvas id="waterfallChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- OWNERSHIP BREAKDOWN -->
+  <p class="section-title">Performance by Entity</p>
+  <div class="ownership-grid" id="ownershipCards"></div>
+
+  <div class="divider"></div>
+
+  <!-- PROPERTY TABLE -->
+  <div class="table-card">
+    <div class="table-header">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span class="table-title">Property Detail</span>
+        <span class="table-count" id="tableCount"></span>
+      </div>
+      <div class="table-controls">
+        <input type="text" class="search-input" id="searchInput" placeholder="🔍  Search property...">
+        <select id="sortSelect" style="font-size:12px">
+          <option value="name">Sort: Name A→Z</option>
+          <option value="ytd_desc">Sort: YTD Net ↓</option>
+          <option value="ytd_asc">Sort: YTD Net ↑</option>
+          <option value="collect_desc">Sort: Collection ↓</option>
+        </select>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Property</th>
+            <th>Entity</th>
+            <th>Status</th>
+            <th>Jan</th>
+            <th>Feb</th>
+            <th>Mar</th>
+            <th>Apr</th>
+            <th>May</th>
+            <th>YTD Net</th>
+            <th>YTD Collection</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <div class="pagination">
+      <span class="page-info" id="pageInfo"></span>
+      <div class="page-btns" id="pageBtns"></div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ══════════════════════════════════════════
+//  EMBEDDED DATA
+// ══════════════════════════════════════════
+const DATA = {"months":["Jan","Feb","Mar","Apr","May"],"cashflow":{"collection":[270253,338018,305012,287801,299728],"outflows":[203484,210461,219926,231715,208031],"net":[66769,127557,85086,56085,91697],"expense_groups":{"Mortgage":[147918,156647,161481,199876,149785],"Repairs & CapEx":[15523,16874,19851,11216,19128],"Rent Ready":[22149,19604,17212,14170,20855],"Property Tax":[2288,0,0,0,0],"Insurance":[500,394,8665,-6290,6110],"HOA":[2415,2415,2415,1424,4138],"Prop. Mgmt":[5010,6615,5895,5918,6067],"Utilities":[7135,6856,3347,2640,1120],"Other":[546,1055,1060,2761,827]}},"pl":{"rental_income":[272815,283815,0,0,0],"other_income":[19707,25290,0,0,0],"vacancy_loss":[10030,10006,0,0,0],"collection_loss":[13739,12755,0,0,0],"expenses":[200126,216452,8683,8706,8855],"noi":[68627,69891,-8683,-8706,-8855]},"ownership_monthly":{"SKY":{"collection":[189666,245820,212835,204435,211965],"outflows":[151964,175178,167626,190335,158679],"net":[37701,70642,45208,14100,53286]},"Ritwik":{"collection":[1116,8626,5544,5423,3402],"outflows":[3066,-8681,2595,2182,6928],"net":[-1949,17308,2949,3240,-3525]},"7 Star":{"collection":[55183,57897,61968,57762,55263],"outflows":[40416,41707,44746,38336,37939],"net":[14767,16189,17222,19426,17324]},"Thera":{"collection":[11785,13163,11238,9887,13080],"outflows":[4099,1144,4914,386,2488],"net":[7686,12019,6325,9501,10592]},"SUSHIK LLC":{"collection":[9858,10446,11296,8900,11933],"outflows":[3939,262,45,411,1952],"net":[5920,10184,11251,8490,9980]},"Avinash":{"collection":[2645,2065,2130,1393,4085],"outflows":[0,850,0,64,45],"net":[2645,1215,2130,1328,4040]}},"status_counts":{"Rented":205,"Sold":8,"Office":1,"Held for Sale":6},"ownership_counts":{"SKY":150,"Ritwik":4,"7 Star":49,"Thera":8,"SUSHIK LLC":7,"Avinash":2},"properties":[{"name":"1001 West Orange Street - A","status":"Rented","ownership":"SKY","monthly_net":[42,-2722,-222,455,-673],"monthly_collection":[1195,1195,1195,1195,1195],"ytd_net":-3120,"ytd_collection":5975},{"name":"1001 West Orange Street -B","status":"Rented","ownership":"SKY","monthly_net":[850,856,929,787,479],"monthly_collection":[900,900,900,900,900],"ytd_net":3902,"ytd_collection":4500},{"name":"1003 West Orange Street - A","status":"Rented","ownership":"SKY","monthly_net":[-2504,-2841,-502,-650,-492],"monthly_collection":[950,950,950,950,950],"ytd_net":-6989,"ytd_collection":4750},{"name":"1003 West Orange Street - B","status":"Rented","ownership":"SKY","monthly_net":[879,2297,1017,307,1582],"monthly_collection":[900,900,900,900,900],"ytd_net":6081,"ytd_collection":4500},{"name":"1004 Brookhollow Drive #3","status":"Rented","ownership":"SKY","monthly_net":[-694,521,399,617,182],"monthly_collection":[1200,1200,1200,1200,1200],"ytd_net":1025,"ytd_collection":6000},{"name":"1004 Brookhollow Drive - 10","status":"Rented","ownership":"SKY","monthly_net":[-583,450,303,533,185],"monthly_collection":[1050,1050,1050,1050,1050],"ytd_net":888,"ytd_collection":5250},{"name":"1008 Brookhollow Drive #8","status":"Rented","ownership":"SKY","monthly_net":[-419,605,397,614,184],"monthly_collection":[1050,1050,1050,1050,1050],"ytd_net":1381,"ytd_collection":5250},{"name":"1012 Brookhollow Drive #12","status":"Rented","ownership":"SKY","monthly_net":[-397,613,396,617,186],"monthly_collection":[1050,1050,1050,1050,1050],"ytd_net":1415,"ytd_collection":5250},{"name":"1100 Glenburnie Road","status":"Rented","ownership":"SKY","monthly_net":[877,949,834,742,823],"monthly_collection":[950,950,950,950,950],"ytd_net":4225,"ytd_collection":4750},{"name":"1109 West Third Street","status":"Rented","ownership":"SKY","monthly_net":[-6786,3213,1105,-1099,-330],"monthly_collection":[1100,1100,1100,1100,1100],"ytd_net":-3896,"ytd_collection":5500},{"name":"1118 King Street A","status":"Rented","ownership":"SKY","monthly_net":[760,891,887,897,756],"monthly_collection":[900,900,900,900,900],"ytd_net":4190,"ytd_collection":4500},{"name":"1118 King Street B","status":"Rented","ownership":"SKY","monthly_net":[860,891,887,897,756],"monthly_collection":[900,900,900,900,900],"ytd_net":4291,"ytd_collection":4500},{"name":"1131 Wood Dale Drive","status":"Rented","ownership":"7 Star","monthly_net":[892,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4514,"ytd_collection":5000},{"name":"1133 Wood Dale Drive","status":"Rented","ownership":"7 Star","monthly_net":[898,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4520,"ytd_collection":5000},{"name":"116 E. Roanoke Avenue","status":"Rented","ownership":"SKY","monthly_net":[3177,3117,1028,-1018,-1068],"monthly_collection":[3500,3500,1200,0,0],"ytd_net":5235,"ytd_collection":8200},{"name":"1168 Tarin Road","status":"Rented","ownership":"SKY","monthly_net":[977,897,923,897,933],"monthly_collection":[1050,1050,1050,1050,1050],"ytd_net":4627,"ytd_collection":5250},{"name":"117 Bexley Road","status":"Rented","ownership":"7 Star","monthly_net":[742,737,747,777,777],"monthly_collection":[850,850,850,850,850],"ytd_net":3781,"ytd_collection":4250},{"name":"1177 Marsh Oaks Drive","status":"Rented","ownership":"SKY","monthly_net":[997,897,897,897,897],"monthly_collection":[1050,1050,1050,1050,1050],"ytd_net":4585,"ytd_collection":5250},{"name":"1208 Humber Drive","status":"Rented","ownership":"7 Star","monthly_net":[908,908,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"1209 Humber Drive","status":"Rented","ownership":"7 Star","monthly_net":[908,908,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"1211 Humber Drive","status":"Rented","ownership":"7 Star","monthly_net":[908,908,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"1212 Humber Drive","status":"Rented","ownership":"7 Star","monthly_net":[908,908,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"122 Deerfield Road","status":"Rented","ownership":"SKY","monthly_net":[895,869,877,869,869],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4378,"ytd_collection":5000},{"name":"1233 Glenburnie Road","status":"Rented","ownership":"7 Star","monthly_net":[898,898,898,898,898],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4490,"ytd_collection":5000},{"name":"1250 Northchase Drive - 1","status":"Rented","ownership":"SKY","monthly_net":[605,621,606,606,606],"monthly_collection":[750,750,750,750,750],"ytd_net":3044,"ytd_collection":3750},{"name":"1250 Northchase Drive - 2","status":"Rented","ownership":"SKY","monthly_net":[621,620,606,606,606],"monthly_collection":[750,750,750,750,750],"ytd_net":3059,"ytd_collection":3750},{"name":"1250 Northchase Drive - 3","status":"Rented","ownership":"SKY","monthly_net":[553,616,606,612,606],"monthly_collection":[750,750,750,750,750],"ytd_net":2993,"ytd_collection":3750},{"name":"1250 Northchase Drive - 4","status":"Rented","ownership":"SKY","monthly_net":[605,620,606,606,606],"monthly_collection":[750,750,750,750,750],"ytd_net":3043,"ytd_collection":3750},{"name":"1250 Northchase Drive - 5","status":"Rented","ownership":"SKY","monthly_net":[620,620,606,612,606],"monthly_collection":[750,750,750,750,750],"ytd_net":3064,"ytd_collection":3750},{"name":"1250 Northchase Drive - 6","status":"Rented","ownership":"SKY","monthly_net":[620,620,606,612,606],"monthly_collection":[750,750,750,750,750],"ytd_net":3064,"ytd_collection":3750},{"name":"1250 Northchase Drive - 7","status":"Rented","ownership":"SKY","monthly_net":[606,607,593,606,593],"monthly_collection":[750,750,750,750,750],"ytd_net":3005,"ytd_collection":3750},{"name":"1250 Northchase Drive - 8","status":"Rented","ownership":"SKY","monthly_net":[605,620,606,612,605],"monthly_collection":[750,750,750,750,750],"ytd_net":3048,"ytd_collection":3750},{"name":"1250 Northchase Drive - 9","status":"Rented","ownership":"SKY","monthly_net":[619,620,606,606,605],"monthly_collection":[750,750,750,750,750],"ytd_net":3056,"ytd_collection":3750},{"name":"1250 Northchase Drive - 10","status":"Rented","ownership":"SKY","monthly_net":[620,620,606,606,606],"monthly_collection":[750,750,750,750,750],"ytd_net":3058,"ytd_collection":3750},{"name":"1250 Northchase Drive - 11","status":"Rented","ownership":"SKY","monthly_net":[605,613,606,612,606],"monthly_collection":[750,750,750,750,750],"ytd_net":3042,"ytd_collection":3750},{"name":"1250 Northchase Drive - 12","status":"Rented","ownership":"SKY","monthly_net":[558,620,606,612,606],"monthly_collection":[750,750,750,750,750],"ytd_net":3002,"ytd_collection":3750},{"name":"1257 Whittier Drive","status":"Rented","ownership":"SKY","monthly_net":[961,897,897,897,897],"monthly_collection":[1050,1050,1050,1050,1050],"ytd_net":4549,"ytd_collection":5250},{"name":"126 Rolling Woods Drive","status":"Rented","ownership":"7 Star","monthly_net":[885,849,862,849,849],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4294,"ytd_collection":5000},{"name":"1276 Ritter Drive","status":"Rented","ownership":"SKY","monthly_net":[907,897,897,897,897],"monthly_collection":[1050,1050,1050,1050,1050],"ytd_net":4495,"ytd_collection":5250},{"name":"1294 Ritter Drive","status":"Rented","ownership":"SKY","monthly_net":[807,857,897,897,897],"monthly_collection":[1000,1000,1050,1050,1050],"ytd_net":4355,"ytd_collection":5150},{"name":"1312 Avent Drive","status":"Rented","ownership":"SKY","monthly_net":[-1021,950,950,950,950],"monthly_collection":[1050,1050,1050,1050,1050],"ytd_net":2779,"ytd_collection":5250},{"name":"1315 Avent Drive","status":"Rented","ownership":"SKY","monthly_net":[850,850,850,850,850],"monthly_collection":[950,950,950,950,950],"ytd_net":4250,"ytd_collection":4750},{"name":"133 East Franklin Street","status":"Held for Sale","ownership":"SKY","monthly_net":[0,0,0,0,0],"monthly_collection":[0,0,0,0,0],"ytd_net":0,"ytd_collection":0},{"name":"1336 Avent Drive","status":"Rented","ownership":"SKY","monthly_net":[850,850,850,850,850],"monthly_collection":[950,950,950,950,950],"ytd_net":4250,"ytd_collection":4750},{"name":"1344 Avent Drive","status":"Rented","ownership":"SKY","monthly_net":[707,777,777,777,777],"monthly_collection":[900,900,900,900,900],"ytd_net":3815,"ytd_collection":4500},{"name":"1348 Avent Drive","status":"Rented","ownership":"SKY","monthly_net":[777,777,777,777,777],"monthly_collection":[900,900,900,900,900],"ytd_net":3885,"ytd_collection":4500},{"name":"1352 Avent Drive","status":"Rented","ownership":"SKY","monthly_net":[777,777,777,777,777],"monthly_collection":[900,900,900,900,900],"ytd_net":3885,"ytd_collection":4500},{"name":"1356 Avent Drive","status":"Rented","ownership":"SKY","monthly_net":[777,777,777,777,777],"monthly_collection":[900,900,900,900,900],"ytd_net":3885,"ytd_collection":4500},{"name":"1360 Avent Drive","status":"Rented","ownership":"SKY","monthly_net":[777,777,777,777,777],"monthly_collection":[900,900,900,900,900],"ytd_net":3885,"ytd_collection":4500},{"name":"1364 Avent Drive","status":"Rented","ownership":"SKY","monthly_net":[777,777,777,777,777],"monthly_collection":[900,900,900,900,900],"ytd_net":3885,"ytd_collection":4500},{"name":"1368 Avent Drive","status":"Rented","ownership":"SKY","monthly_net":[777,777,777,777,777],"monthly_collection":[900,900,900,900,900],"ytd_net":3885,"ytd_collection":4500},{"name":"1372 Avent Drive","status":"Rented","ownership":"SKY","monthly_net":[777,777,777,777,777],"monthly_collection":[900,900,900,900,900],"ytd_net":3885,"ytd_collection":4500},{"name":"1376 Avent Drive","status":"Rented","ownership":"SKY","monthly_net":[777,777,777,777,777],"monthly_collection":[900,900,900,900,900],"ytd_net":3885,"ytd_collection":4500},{"name":"1380 Avent Drive","status":"Rented","ownership":"SKY","monthly_net":[777,777,777,777,777],"monthly_collection":[900,900,900,900,900],"ytd_net":3885,"ytd_collection":4500},{"name":"1408 Raleigh Road","status":"Rented","ownership":"SKY","monthly_net":[870,896,897,897,897],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4457,"ytd_collection":5000},{"name":"1412 Raleigh Road","status":"Rented","ownership":"SKY","monthly_net":[870,897,897,897,897],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4458,"ytd_collection":5000},{"name":"1416 Raleigh Road","status":"Rented","ownership":"SKY","monthly_net":[870,897,897,897,897],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4458,"ytd_collection":5000},{"name":"1420 Raleigh Road","status":"Rented","ownership":"SKY","monthly_net":[897,897,897,897,897],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4485,"ytd_collection":5000},{"name":"1424 Raleigh Road","status":"Rented","ownership":"SKY","monthly_net":[897,897,897,897,897],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4485,"ytd_collection":5000},{"name":"1428 Raleigh Road","status":"Rented","ownership":"SKY","monthly_net":[870,897,897,897,897],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4458,"ytd_collection":5000},{"name":"1432 Raleigh Road","status":"Rented","ownership":"SKY","monthly_net":[897,897,897,897,897],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4485,"ytd_collection":5000},{"name":"1436 Raleigh Road","status":"Rented","ownership":"SKY","monthly_net":[897,897,897,897,897],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4485,"ytd_collection":5000},{"name":"1457 Rockfish Road","status":"Rented","ownership":"SKY","monthly_net":[877,877,897,877,877],"monthly_collection":[1050,1050,1050,1050,1050],"ytd_net":4405,"ytd_collection":5250},{"name":"1463 Rockfish Road","status":"Rented","ownership":"SKY","monthly_net":[877,877,877,877,877],"monthly_collection":[1050,1050,1050,1050,1050],"ytd_net":4385,"ytd_collection":5250},{"name":"1469 Rockfish Road","status":"Rented","ownership":"SKY","monthly_net":[877,877,877,877,877],"monthly_collection":[1050,1050,1050,1050,1050],"ytd_net":4385,"ytd_collection":5250},{"name":"1500 Sycamore Drive","status":"Rented","ownership":"7 Star","monthly_net":[756,730,762,762,762],"monthly_collection":[850,850,850,850,850],"ytd_net":3772,"ytd_collection":4250},{"name":"1501 Sycamore Drive","status":"Rented","ownership":"7 Star","monthly_net":[757,730,762,762,762],"monthly_collection":[850,850,850,850,850],"ytd_net":3773,"ytd_collection":4250},{"name":"1504 Sycamore Drive","status":"Rented","ownership":"7 Star","monthly_net":[757,730,762,762,762],"monthly_collection":[850,850,850,850,850],"ytd_net":3773,"ytd_collection":4250},{"name":"1505 Sycamore Drive","status":"Rented","ownership":"7 Star","monthly_net":[757,730,762,762,762],"monthly_collection":[850,850,850,850,850],"ytd_net":3773,"ytd_collection":4250},{"name":"1508 Sycamore Drive","status":"Rented","ownership":"7 Star","monthly_net":[757,730,762,762,762],"monthly_collection":[850,850,850,850,850],"ytd_net":3773,"ytd_collection":4250},{"name":"1511 Sycamore Drive","status":"Rented","ownership":"7 Star","monthly_net":[757,730,762,762,762],"monthly_collection":[850,850,850,850,850],"ytd_net":3773,"ytd_collection":4250},{"name":"1512 Sycamore Drive","status":"Rented","ownership":"7 Star","monthly_net":[757,730,762,762,762],"monthly_collection":[850,850,850,850,850],"ytd_net":3773,"ytd_collection":4250},{"name":"1515 Sycamore Drive","status":"Rented","ownership":"7 Star","monthly_net":[757,730,762,762,762],"monthly_collection":[850,850,850,850,850],"ytd_net":3773,"ytd_collection":4250},{"name":"1516 Sycamore Drive","status":"Rented","ownership":"7 Star","monthly_net":[757,730,762,762,762],"monthly_collection":[850,850,850,850,850],"ytd_net":3773,"ytd_collection":4250},{"name":"1519 Sycamore Drive","status":"Rented","ownership":"7 Star","monthly_net":[757,730,762,762,762],"monthly_collection":[850,850,850,850,850],"ytd_net":3773,"ytd_collection":4250},{"name":"1520 Sycamore Drive","status":"Rented","ownership":"7 Star","monthly_net":[757,730,762,762,762],"monthly_collection":[850,850,850,850,850],"ytd_net":3773,"ytd_collection":4250},{"name":"1523 Sycamore Drive","status":"Rented","ownership":"7 Star","monthly_net":[757,730,762,762,762],"monthly_collection":[850,850,850,850,850],"ytd_net":3773,"ytd_collection":4250},{"name":"1600 Biggs Lane","status":"Rented","ownership":"SKY","monthly_net":[837,849,849,849,849],"monthly_collection":[950,950,950,950,950],"ytd_net":4233,"ytd_collection":4750},{"name":"1604 Biggs Lane","status":"Rented","ownership":"SKY","monthly_net":[849,849,849,849,849],"monthly_collection":[950,950,950,950,950],"ytd_net":4245,"ytd_collection":4750},{"name":"1608 Biggs Lane","status":"Rented","ownership":"SKY","monthly_net":[849,849,849,849,849],"monthly_collection":[950,950,950,950,950],"ytd_net":4245,"ytd_collection":4750},{"name":"1612 Biggs Lane","status":"Rented","ownership":"SKY","monthly_net":[849,849,849,849,849],"monthly_collection":[950,950,950,950,950],"ytd_net":4245,"ytd_collection":4750},{"name":"1616 Biggs Lane","status":"Rented","ownership":"SKY","monthly_net":[849,849,849,849,849],"monthly_collection":[950,950,950,950,950],"ytd_net":4245,"ytd_collection":4750},{"name":"1620 Biggs Lane","status":"Rented","ownership":"SKY","monthly_net":[849,849,849,849,849],"monthly_collection":[950,950,950,950,950],"ytd_net":4245,"ytd_collection":4750},{"name":"1624 Biggs Lane","status":"Rented","ownership":"SKY","monthly_net":[849,849,849,849,849],"monthly_collection":[950,950,950,950,950],"ytd_net":4245,"ytd_collection":4750},{"name":"1628 Biggs Lane","status":"Rented","ownership":"SKY","monthly_net":[849,849,849,849,849],"monthly_collection":[950,950,950,950,950],"ytd_net":4245,"ytd_collection":4750},{"name":"1632 Biggs Lane","status":"Rented","ownership":"SKY","monthly_net":[849,849,849,849,849],"monthly_collection":[950,950,950,950,950],"ytd_net":4245,"ytd_collection":4750},{"name":"1636 Biggs Lane","status":"Rented","ownership":"SKY","monthly_net":[849,849,849,849,849],"monthly_collection":[950,950,950,950,950],"ytd_net":4245,"ytd_collection":4750},{"name":"1640 Biggs Lane","status":"Rented","ownership":"SKY","monthly_net":[849,849,849,849,849],"monthly_collection":[950,950,950,950,950],"ytd_net":4245,"ytd_collection":4750},{"name":"1644 Biggs Lane","status":"Rented","ownership":"SKY","monthly_net":[849,849,849,849,849],"monthly_collection":[950,950,950,950,950],"ytd_net":4245,"ytd_collection":4750},{"name":"1648 Biggs Lane","status":"Rented","ownership":"SKY","monthly_net":[849,849,849,849,849],"monthly_collection":[950,950,950,950,950],"ytd_net":4245,"ytd_collection":4750},{"name":"1652 Biggs Lane","status":"Rented","ownership":"SKY","monthly_net":[849,849,849,849,849],"monthly_collection":[950,950,950,950,950],"ytd_net":4245,"ytd_collection":4750},{"name":"1656 Biggs Lane","status":"Rented","ownership":"SKY","monthly_net":[849,849,849,849,849],"monthly_collection":[950,950,950,950,950],"ytd_net":4245,"ytd_collection":4750},{"name":"1660 Biggs Lane","status":"Rented","ownership":"SKY","monthly_net":[849,849,849,849,849],"monthly_collection":[950,950,950,950,950],"ytd_net":4245,"ytd_collection":4750},{"name":"1706 Sycamore Drive","status":"Rented","ownership":"7 Star","monthly_net":[756,730,762,762,762],"monthly_collection":[850,850,850,850,850],"ytd_net":3772,"ytd_collection":4250},{"name":"1709 Sycamore Drive","status":"Rented","ownership":"7 Star","monthly_net":[757,730,762,762,762],"monthly_collection":[850,850,850,850,850],"ytd_net":3773,"ytd_collection":4250},{"name":"1723 Community Drive","status":"Rented","ownership":"SKY","monthly_net":[1307,1307,1307,1307,1307],"monthly_collection":[1430,1430,1430,1430,1430],"ytd_net":6535,"ytd_collection":7150},{"name":"1800 Tryon Drive","status":"Rented","ownership":"SKY","monthly_net":[619,619,619,619,-2552],"monthly_collection":[800,800,800,800,800],"ytd_net":-276,"ytd_collection":4000},{"name":"1808 Tryon Drive","status":"Rented","ownership":"SKY","monthly_net":[619,619,619,619,-2552],"monthly_collection":[800,800,800,800,800],"ytd_net":-276,"ytd_collection":4000},{"name":"1816 Tryon Drive","status":"Rented","ownership":"SKY","monthly_net":[622,623,555,658,-3173],"monthly_collection":[800,800,800,800,800],"ytd_net":-715,"ytd_collection":4000},{"name":"1870 Tryon Drive","status":"Rented","ownership":"SKY","monthly_net":[619,619,619,619,-2552],"monthly_collection":[800,800,800,800,800],"ytd_net":-276,"ytd_collection":4000},{"name":"1905 Tryon Drive","status":"Rented","ownership":"SKY","monthly_net":[619,619,619,619,-2552],"monthly_collection":[800,800,800,800,800],"ytd_net":-276,"ytd_collection":4000},{"name":"1909 Tryon Drive","status":"Rented","ownership":"SKY","monthly_net":[619,619,619,619,-2552],"monthly_collection":[800,800,800,800,800],"ytd_net":-276,"ytd_collection":4000},{"name":"2001 Cowan Street","status":"Rented","ownership":"SKY","monthly_net":[-693,-493,-693,-693,-693],"monthly_collection":[350,550,350,350,350],"ytd_net":-3265,"ytd_collection":1950},{"name":"2003 Cowan Street - A","status":"Rented","ownership":"SKY","monthly_net":[707,907,907,907,907],"monthly_collection":[1050,1050,1050,1050,1050],"ytd_net":4335,"ytd_collection":5250},{"name":"2003 Cowan Street - B","status":"Rented","ownership":"SKY","monthly_net":[457,457,457,457,457],"monthly_collection":[600,600,600,600,600],"ytd_net":2285,"ytd_collection":3000},{"name":"2004 Cowan Street","status":"Rented","ownership":"SKY","monthly_net":[727,507,527,527,527],"monthly_collection":[850,600,650,650,650],"ytd_net":2815,"ytd_collection":3400},{"name":"2104 Camden Road","status":"Rented","ownership":"SKY","monthly_net":[677,677,677,677,677],"monthly_collection":[820,820,820,820,820],"ytd_net":3385,"ytd_collection":4100},{"name":"2201 Broadhurst Drive","status":"Rented","ownership":"7 Star","monthly_net":[918,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"2202 Broadhurst Drive","status":"Rented","ownership":"7 Star","monthly_net":[918,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"2203 Broadhurst Drive","status":"Rented","ownership":"7 Star","monthly_net":[918,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"2204 Broadhurst Drive","status":"Rented","ownership":"7 Star","monthly_net":[918,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"2205 Broadhurst Drive","status":"Rented","ownership":"7 Star","monthly_net":[918,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"2206 Broadhurst Drive","status":"Rented","ownership":"7 Star","monthly_net":[918,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"2207 Broadhurst Drive","status":"Rented","ownership":"7 Star","monthly_net":[918,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"2208 Broadhurst Drive","status":"Rented","ownership":"7 Star","monthly_net":[918,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"2209 Broadhurst Drive","status":"Rented","ownership":"7 Star","monthly_net":[918,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"2210 Broadhurst Drive","status":"Rented","ownership":"7 Star","monthly_net":[918,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"2211 Broadhurst Drive","status":"Rented","ownership":"7 Star","monthly_net":[918,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"2212 Broadhurst Drive","status":"Rented","ownership":"7 Star","monthly_net":[918,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"2213 Broadhurst Drive","status":"Rented","ownership":"7 Star","monthly_net":[918,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"2214 Broadhurst Drive","status":"Rented","ownership":"7 Star","monthly_net":[918,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"2215 Broadhurst Drive","status":"Rented","ownership":"7 Star","monthly_net":[918,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"2216 Broadhurst Drive","status":"Rented","ownership":"7 Star","monthly_net":[918,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"2217 Broadhurst Drive","status":"Rented","ownership":"7 Star","monthly_net":[918,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"2218 Broadhurst Drive","status":"Rented","ownership":"7 Star","monthly_net":[918,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"2219 Broadhurst Drive","status":"Rented","ownership":"7 Star","monthly_net":[918,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"2220 Broadhurst Drive","status":"Rented","ownership":"7 Star","monthly_net":[918,898,908,908,908],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4540,"ytd_collection":5000},{"name":"2500 Foxhall Road","status":"Rented","ownership":"Thera","monthly_net":[1369,1469,1219,1369,1469],"monthly_collection":[1550,1650,1400,1550,1650],"ytd_net":6895,"ytd_collection":7800},{"name":"2502 Foxhall Road","status":"Rented","ownership":"Thera","monthly_net":[1319,1469,1219,1319,1469],"monthly_collection":[1500,1650,1400,1500,1650],"ytd_net":6795,"ytd_collection":7700},{"name":"2600 Foxhall Road","status":"Rented","ownership":"Thera","monthly_net":[1369,1469,1219,1369,1469],"monthly_collection":[1550,1650,1400,1550,1650],"ytd_net":6895,"ytd_collection":7800},{"name":"2602 Foxhall Road","status":"Rented","ownership":"Thera","monthly_net":[1319,1469,1219,1319,1469],"monthly_collection":[1500,1650,1400,1500,1650],"ytd_net":6795,"ytd_collection":7700},{"name":"2700 Foxhall Road","status":"Rented","ownership":"Thera","monthly_net":[1319,1469,1219,1319,1469],"monthly_collection":[1500,1650,1400,1500,1650],"ytd_net":6795,"ytd_collection":7700},{"name":"2702 Foxhall Road","status":"Rented","ownership":"Thera","monthly_net":[1319,1469,1219,1319,1469],"monthly_collection":[1500,1650,1400,1500,1650],"ytd_net":6795,"ytd_collection":7700},{"name":"2800 Foxhall Road","status":"Rented","ownership":"Thera","monthly_net":[869,869,869,869,869],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4345,"ytd_collection":5000},{"name":"2802 Foxhall Road","status":"Rented","ownership":"Thera","monthly_net":[869,869,869,869,869],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4345,"ytd_collection":5000},{"name":"333 South Cool Spring Street","status":"Rented","ownership":"SKY","monthly_net":[1157,1157,1157,1157,1157],"monthly_collection":[1300,1300,1300,1300,1300],"ytd_net":5785,"ytd_collection":6500},{"name":"3107 Huntley St","status":"Rented","ownership":"SKY","monthly_net":[1457,1457,1457,1457,1457],"monthly_collection":[1600,1600,1600,1600,1600],"ytd_net":7285,"ytd_collection":8000},{"name":"3207 Huntley Street","status":"Rented","ownership":"SKY","monthly_net":[1257,1257,1257,1257,1257],"monthly_collection":[1400,1400,1400,1400,1400],"ytd_net":6285,"ytd_collection":7000},{"name":"3211 Huntley Street","status":"Rented","ownership":"SKY","monthly_net":[1307,1307,1307,1307,1307],"monthly_collection":[1450,1450,1450,1450,1450],"ytd_net":6535,"ytd_collection":7250},{"name":"3404 Greenfield Street","status":"Rented","ownership":"SUSHIK LLC","monthly_net":[829,1329,1329,829,1329],"monthly_collection":[900,1400,1400,900,1400],"ytd_net":5645,"ytd_collection":6000},{"name":"3406 Greenfield Street","status":"Rented","ownership":"SUSHIK LLC","monthly_net":[829,829,829,829,829],"monthly_collection":[900,900,900,900,900],"ytd_net":4145,"ytd_collection":4500},{"name":"3408 Greenfield Street","status":"Rented","ownership":"SUSHIK LLC","monthly_net":[829,829,829,829,829],"monthly_collection":[900,900,900,900,900],"ytd_net":4145,"ytd_collection":4500},{"name":"3410 Greenfield Street","status":"Rented","ownership":"SUSHIK LLC","monthly_net":[829,829,829,829,829],"monthly_collection":[900,900,900,900,900],"ytd_net":4145,"ytd_collection":4500},{"name":"3412 Greenfield Street","status":"Rented","ownership":"SUSHIK LLC","monthly_net":[829,829,829,829,829],"monthly_collection":[900,900,900,900,900],"ytd_net":4145,"ytd_collection":4500},{"name":"3414 Greenfield Street","status":"Rented","ownership":"SUSHIK LLC","monthly_net":[829,829,829,829,829],"monthly_collection":[900,900,900,900,900],"ytd_net":4145,"ytd_collection":4500},{"name":"3416 Greenfield Street","status":"Rented","ownership":"SUSHIK LLC","monthly_net":[829,829,829,829,829],"monthly_collection":[900,900,900,900,900],"ytd_net":4145,"ytd_collection":4500},{"name":"410 Virginia Dr","status":"Rented","ownership":"SKY","monthly_net":[1357,1357,1357,1357,1357],"monthly_collection":[1500,1500,1500,1500,1500],"ytd_net":6785,"ytd_collection":7500},{"name":"4328 Cheswick Lane","status":"Rented","ownership":"Avinash","monthly_net":[2245,1815,2130,1328,3840],"monthly_collection":[2645,2065,2130,1393,4085],"ytd_net":11358,"ytd_collection":12318},{"name":"4408 Cheswick Lane","status":"Rented","ownership":"Avinash","monthly_net":[400,0,0,65,200],"monthly_collection":[0,0,0,0,0],"ytd_net":665,"ytd_collection":0},{"name":"5601 Crown Point Drive","status":"Rented","ownership":"Ritwik","monthly_net":[-1249,7858,3049,3340,-3225],"monthly_collection":[1116,8626,5544,5423,3402],"ytd_net":9773,"ytd_collection":24111},{"name":"601 Reedy Creek Road","status":"Rented","ownership":"SKY","monthly_net":[1345,-105,1345,1345,1345],"monthly_collection":[1450,0,1450,1450,1450],"ytd_net":5275,"ytd_collection":5800},{"name":"6005 Santa Fe Dr","status":"Rented","ownership":"SKY","monthly_net":[1457,1457,1457,1457,1457],"monthly_collection":[1600,1600,1600,1600,1600],"ytd_net":7285,"ytd_collection":8000},{"name":"617 Reedy Creek Road","status":"Rented","ownership":"SKY","monthly_net":[1045,1045,1045,1045,1045],"monthly_collection":[1200,1200,1200,1200,1200],"ytd_net":5225,"ytd_collection":6000},{"name":"625 Reedy Creek Road","status":"Rented","ownership":"SKY","monthly_net":[1145,1145,1145,1145,1145],"monthly_collection":[1300,1300,1300,1300,1300],"ytd_net":5725,"ytd_collection":6500},{"name":"633 Reedy Creek Road","status":"Rented","ownership":"SKY","monthly_net":[1145,1145,1145,1145,1145],"monthly_collection":[1300,1300,1300,1300,1300],"ytd_net":5725,"ytd_collection":6500},{"name":"700 Tiffany Court","status":"Rented","ownership":"SKY","monthly_net":[977,897,897,897,897],"monthly_collection":[1050,1050,1050,1050,1050],"ytd_net":4565,"ytd_collection":5250},{"name":"712 Tiffany Court","status":"Rented","ownership":"SKY","monthly_net":[797,897,897,897,897],"monthly_collection":[1050,1050,1050,1050,1050],"ytd_net":4385,"ytd_collection":5250},{"name":"720 Tiffany Court","status":"Rented","ownership":"SKY","monthly_net":[897,897,897,897,897],"monthly_collection":[1050,1050,1050,1050,1050],"ytd_net":4485,"ytd_collection":5250},{"name":"728 Tiffany Court","status":"Rented","ownership":"SKY","monthly_net":[897,897,897,897,897],"monthly_collection":[1050,1050,1050,1050,1050],"ytd_net":4485,"ytd_collection":5250},{"name":"732 Tiffany Court","status":"Rented","ownership":"SKY","monthly_net":[897,897,897,897,897],"monthly_collection":[1050,1050,1050,1050,1050],"ytd_net":4485,"ytd_collection":5250},{"name":"740 Tiffany Court","status":"Rented","ownership":"SKY","monthly_net":[897,897,897,897,897],"monthly_collection":[1050,1050,1050,1050,1050],"ytd_net":4485,"ytd_collection":5250},{"name":"744 Tiffany Court","status":"Rented","ownership":"SKY","monthly_net":[897,897,897,897,897],"monthly_collection":[1050,1050,1050,1050,1050],"ytd_net":4485,"ytd_collection":5250},{"name":"748 Tiffany Court","status":"Rented","ownership":"SKY","monthly_net":[897,897,897,897,897],"monthly_collection":[1050,1050,1050,1050,1050],"ytd_net":4485,"ytd_collection":5250},{"name":"752 Tiffany Court","status":"Rented","ownership":"SKY","monthly_net":[897,897,897,897,897],"monthly_collection":[1050,1050,1050,1050,1050],"ytd_net":4485,"ytd_collection":5250},{"name":"900 West Orange Street - B","status":"Rented","ownership":"SKY","monthly_net":[857,857,857,857,857],"monthly_collection":[950,950,950,950,950],"ytd_net":4285,"ytd_collection":4750},{"name":"912 West Orange Street","status":"Rented","ownership":"SKY","monthly_net":[869,869,869,869,869],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4345,"ytd_collection":5000},{"name":"916 West Orange Street","status":"Rented","ownership":"SKY","monthly_net":[869,869,869,869,869],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4345,"ytd_collection":5000},{"name":"920 West Orange Street","status":"Rented","ownership":"SKY","monthly_net":[869,869,869,869,869],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4345,"ytd_collection":5000},{"name":"924 West Orange Street","status":"Rented","ownership":"SKY","monthly_net":[869,869,869,869,869],"monthly_collection":[1000,1000,1000,1000,1000],"ytd_net":4345,"ytd_collection":5000},{"name":"983 Stewarts Creek Drive","status":"Rented","ownership":"SKY","monthly_net":[1787,1712,1104,-495,1784],"monthly_collection":[2200,2200,2200,0,2200],"ytd_net":5892,"ytd_collection":8800},{"name":"Ritwik - 3 Properties","status":"Rented","ownership":"Ritwik","monthly_net":[-700,9450,-100,-100,-300],"monthly_collection":[0,0,0,0,0],"ytd_net":8250,"ytd_collection":0}]};
+
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let selectedMonth = -1; // -1 = all
+let ownerFilter = '';
+let statusFilter = '';
+let searchQuery = '';
+let sortMode = 'name';
+let currentPage = 1;
+const PAGE_SIZE = 20;
+
+// ══════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════
+const fmt = (n) => {
+  if (n === null || n === undefined) return '—';
+  const abs = Math.abs(n);
+  let s;
+  if (abs >= 1000000) s = '$' + (abs/1000000).toFixed(2) + 'M';
+  else if (abs >= 1000) s = '$' + (abs/1000).toFixed(1) + 'K';
+  else s = '$' + abs.toLocaleString();
+  return n < 0 ? '-' + s : s;
+};
+
+const fmtFull = (n) => '$' + Math.abs(Math.round(n)).toLocaleString();
+
+const numClass = (n) => n > 0 ? 'num-pos' : n < 0 ? 'num-neg' : 'num-zero';
+
+const sum = (arr) => arr.reduce((a, b) => a + b, 0);
+
+const getMonthIdx = () => selectedMonth; // -1 = all
+
+// ══════════════════════════════════════════
+//  KPI UPDATES
+// ══════════════════════════════════════════
+function updateKPIs() {
+  const cf = DATA.cashflow;
+  const eg = cf.expense_groups;
+
+  let collection, outflows, net, mortgage;
+
+  if (selectedMonth === -1) {
+    collection = sum(cf.collection);
+    outflows   = sum(cf.outflows);
+    net        = sum(cf.net);
+    mortgage   = sum(eg['Mortgage']);
+  } else {
+    const mi = selectedMonth;
+    collection = cf.collection[mi];
+    outflows   = cf.outflows[mi];
+    net        = cf.net[mi];
+    mortgage   = eg['Mortgage'][mi];
+  }
+
+  document.getElementById('kpiCollection').textContent = fmt(collection);
+  document.getElementById('kpiOutflows').textContent   = fmt(outflows);
+  document.getElementById('kpiNet').textContent        = fmt(net);
+  document.getElementById('kpiMortgage').textContent   = fmt(mortgage);
+
+  const label = selectedMonth === -1 ? 'Jan–May 2026 YTD' : DATA.months[selectedMonth] + ' 2026';
+  document.getElementById('kpiCollectionSub').textContent = label;
+  document.getElementById('kpiOutflowsSub').textContent   = label;
+  document.getElementById('kpiNetSub').textContent        = label;
+  document.getElementById('kpiMortgageSub').textContent   = 'Interest + Principal · ' + label;
+  document.getElementById('activePeriodBadge').textContent = selectedMonth === -1 ? 'Jan – May 2026' : DATA.months[selectedMonth] + ' 2026';
+}
+
+// ══════════════════════════════════════════
+//  CHARTS
+// ══════════════════════════════════════════
+const CHART_DEFAULTS = {
+  plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + fmtFull(ctx.raw) } } },
+  scales: {
+    x: { grid: { color: 'rgba(48,54,61,0.6)' }, ticks: { color: '#8b949e', font: { size: 11 } } },
+    y: { grid: { color: 'rgba(48,54,61,0.6)' }, ticks: { color: '#8b949e', font: { size: 11 }, callback: v => '$' + (v/1000).toFixed(0) + 'K' } }
+  },
+  maintainAspectRatio: false
+};
+
+let barChart, lineChart, donutChart, plBarChart, waterfallChart;
+
+function buildCharts() {
+  const cf = DATA.cashflow;
+  const months = DATA.months;
+
+  // --- Bar: Collection vs Outflows ---
+  barChart = new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [
+        { label: 'Collection', data: cf.collection, backgroundColor: 'rgba(63,185,80,0.7)', borderRadius: 4 },
+        { label: 'Outflows',   data: cf.outflows,   backgroundColor: 'rgba(248,81,73,0.7)',  borderRadius: 4 },
+      ]
+    },
+    options: {
+      ...CHART_DEFAULTS,
+      plugins: {
+        legend: { display: true, labels: { color: '#8b949e', font: { size: 11 }, boxWidth: 12, boxHeight: 12 } },
+        tooltip: { callbacks: { label: ctx => ' ' + ctx.dataset.label + ': ' + fmtFull(ctx.raw) } }
+      },
+      scales: CHART_DEFAULTS.scales
+    }
+  });
+
+  // --- Line: Net Cashflow ---
+  lineChart = new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [{
+        label: 'Net Cashflow',
+        data: cf.net,
+        borderColor: '#58a6ff',
+        backgroundColor: 'rgba(88,166,255,0.1)',
+        pointBackgroundColor: '#58a6ff',
+        pointRadius: 5,
+        fill: true,
+        tension: 0.4
+      }]
+    },
+    options: { ...CHART_DEFAULTS, maintainAspectRatio: false }
+  });
+
+  // --- Donut: Expense Breakdown ---
+  buildDonut();
+
+  // --- PL Bar ---
+  const pl = DATA.pl;
+  plBarChart = new Chart(document.getElementById('plBarChart'), {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [
+        { label: 'Gross Income',   data: pl.rental_income.map((v,i) => v + pl.other_income[i]), backgroundColor: 'rgba(63,185,80,0.7)', borderRadius: 4 },
+        { label: 'Expenses',       data: pl.expenses,                                            backgroundColor: 'rgba(248,81,73,0.6)',  borderRadius: 4 },
+        { label: 'NOI',            data: pl.noi.map(v => Math.max(v,0)),                         backgroundColor: 'rgba(88,166,255,0.8)', borderRadius: 4 },
+      ]
+    },
+    options: {
+      ...CHART_DEFAULTS,
+      plugins: {
+        legend: { display: true, labels: { color: '#8b949e', font: { size: 11 }, boxWidth: 12, boxHeight: 12 } },
+        tooltip: { callbacks: { label: ctx => ' ' + ctx.dataset.label + ': ' + fmtFull(ctx.raw) } }
+      },
+      scales: CHART_DEFAULTS.scales
+    }
+  });
+
+  // --- Waterfall: Jan+Feb Income breakdown ---
+  const janFebIncome = pl.rental_income[0] + pl.rental_income[1];
+  const janFebOther  = pl.other_income[0] + pl.other_income[1];
+  const janFebVac    = pl.vacancy_loss[0] + pl.vacancy_loss[1];
+  const janFebColl   = pl.collection_loss[0] + pl.collection_loss[1];
+  const janFebExp    = pl.expenses[0] + pl.expenses[1];
+  const janFebNOI    = pl.noi[0] + pl.noi[1];
+
+  waterfallChart = new Chart(document.getElementById('waterfallChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Rental\nIncome', 'Other\nIncome', 'Vacancy\nLoss', 'Coll.\nLoss', 'Expenses', 'NOI'],
+      datasets: [{
+        data: [janFebIncome, janFebOther, -janFebVac, -janFebColl, -janFebExp, janFebNOI],
+        backgroundColor: [
+          'rgba(63,185,80,0.8)', 'rgba(63,185,80,0.6)',
+          'rgba(248,81,73,0.7)', 'rgba(248,81,73,0.7)',
+          'rgba(248,81,73,0.8)', 'rgba(88,166,255,0.85)'
+        ],
+        borderRadius: 4
+      }]
+    },
+    options: {
+      ...CHART_DEFAULTS,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ' ' + fmtFull(Math.abs(ctx.raw)) } }
+      },
+      scales: {
+        ...CHART_DEFAULTS.scales,
+        y: { ...CHART_DEFAULTS.scales.y, ticks: { color: '#8b949e', font: { size: 11 }, callback: v => (v < 0 ? '-' : '') + '$' + (Math.abs(v)/1000).toFixed(0) + 'K' } }
+      }
+    }
+  });
+}
+
+const EXPENSE_COLORS = {
+  'Mortgage':       '#58a6ff',
+  'Repairs & CapEx':'#f0883e',
+  'Rent Ready':     '#bc8cff',
+  'Property Tax':   '#f85149',
+  'Insurance':      '#39d353',
+  'HOA':            '#ffa657',
+  'Prop. Mgmt':     '#79c0ff',
+  'Utilities':      '#56d364',
+  'Other':          '#8b949e',
+};
+
+function buildDonut() {
+  const eg = DATA.cashflow.expense_groups;
+  const labels = Object.keys(eg);
+
+  let vals;
+  if (selectedMonth === -1) {
+    vals = labels.map(g => Math.max(0, sum(eg[g])));
+  } else {
+    vals = labels.map(g => Math.max(0, eg[g][selectedMonth]));
+  }
+
+  const colors = labels.map(l => EXPENSE_COLORS[l] || '#8b949e');
+
+  if (donutChart) donutChart.destroy();
+
+  donutChart = new Chart(document.getElementById('donutChart'), {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{ data: vals, backgroundColor: colors, borderWidth: 2, borderColor: '#161b22' }]
+    },
+    options: {
+      cutout: '65%',
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ' ' + ctx.label + ': ' + fmtFull(ctx.raw) } }
+      }
+    }
+  });
+
+  // Legend
+  const leg = document.getElementById('expenseLegend');
+  leg.innerHTML = labels.map((l, i) =>
+    `<span class="legend-item"><span class="legend-dot" style="background:${colors[i]}"></span>${l}</span>`
+  ).join('');
+
+  const period = selectedMonth === -1 ? 'YTD' : DATA.months[selectedMonth];
+  document.getElementById('expenseChartPeriod').textContent = period;
+}
+
+// ══════════════════════════════════════════
+//  OWNERSHIP CARDS
+// ══════════════════════════════════════════
+function buildOwnershipCards() {
+  const container = document.getElementById('ownershipCards');
+  const entities = Object.keys(DATA.ownership_monthly);
+  const propCounts = DATA.ownership_counts;
+
+  container.innerHTML = entities.map(owner => {
+    const d = DATA.ownership_monthly[owner];
+    let net, collection;
+    if (selectedMonth === -1) {
+      net = sum(d.net);
+      collection = sum(d.collection);
+    } else {
+      net = d.net[selectedMonth];
+      collection = d.collection[selectedMonth];
+    }
+    const count = propCounts[owner] || 0;
+    const isActive = ownerFilter === owner;
+    return `
+      <div class="owner-card ${isActive ? 'active' : ''}" onclick="toggleOwner('${owner}')">
+        <div class="owner-name">${owner}</div>
+        <div class="owner-props">${count} properties</div>
+        <div class="owner-net ${net >= 0 ? 'pos' : 'neg'}">${fmt(net)}</div>
+        <div class="owner-collect">Collection: ${fmt(collection)}</div>
+      </div>`;
+  }).join('');
+}
+
+function toggleOwner(owner) {
+  ownerFilter = (ownerFilter === owner) ? '' : owner;
+  document.getElementById('ownershipFilter').value = ownerFilter;
+  currentPage = 1;
+  buildOwnershipCards();
+  renderTable();
+}
+
+// ══════════════════════════════════════════
+//  PROPERTY TABLE
+// ══════════════════════════════════════════
+function getFilteredProps() {
+  let props = DATA.properties.filter(p => {
+    if (ownerFilter && p.ownership !== ownerFilter) return false;
+    if (statusFilter && p.status !== statusFilter) return false;
+    if (searchQuery && !p.name.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+    return true;
+  });
+
+  if (sortMode === 'ytd_desc') props = [...props].sort((a,b) => b.ytd_net - a.ytd_net);
+  else if (sortMode === 'ytd_asc') props = [...props].sort((a,b) => a.ytd_net - b.ytd_net);
+  else if (sortMode === 'collect_desc') props = [...props].sort((a,b) => b.ytd_collection - a.ytd_collection);
+  else props = [...props].sort((a,b) => a.name.localeCompare(b.name));
+
+  return props;
+}
+
+const statusClass = {
+  'Rented': 'status-rented', 'Sold': 'status-sold',
+  'Held for Sale': 'status-held', 'Office': 'status-office'
+};
+
+function renderTable() {
+  const props = getFilteredProps();
+  const total = props.length;
+  const pages = Math.ceil(total / PAGE_SIZE);
+  if (currentPage > pages) currentPage = Math.max(1, pages);
+
+  const slice = props.slice((currentPage-1)*PAGE_SIZE, currentPage*PAGE_SIZE);
+
+  document.getElementById('tableCount').textContent = `${total} properties`;
+
+  const months = DATA.months;
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = slice.map(p => {
+    const nets = p.monthly_net;
+    return `
+      <tr>
+        <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis" title="${p.name}">${p.name}</td>
+        <td>${p.ownership}</td>
+        <td><span class="status-badge ${statusClass[p.status] || ''}">${p.status}</span></td>
+        ${nets.map(v => `<td class="${numClass(v)}">${v === 0 ? '<span class="num-zero">—</span>' : fmt(v)}</td>`).join('')}
+        <td class="${numClass(p.ytd_net)}" style="font-weight:600">${fmt(p.ytd_net)}</td>
+        <td style="color:var(--text)">${fmt(p.ytd_collection)}</td>
+      </tr>`;
+  }).join('');
+
+  // Page info
+  const start = (currentPage-1)*PAGE_SIZE + 1;
+  const end   = Math.min(currentPage*PAGE_SIZE, total);
+  document.getElementById('pageInfo').textContent = `Showing ${start}–${end} of ${total}`;
+
+  // Page buttons
+  const btnContainer = document.getElementById('pageBtns');
+  btnContainer.innerHTML = '';
+
+  const prevBtn = document.createElement('button');
+  prevBtn.className = 'page-btn';
+  prevBtn.textContent = '←';
+  prevBtn.disabled = currentPage === 1;
+  prevBtn.onclick = () => { currentPage--; renderTable(); };
+  btnContainer.appendChild(prevBtn);
+
+  const maxPagesShown = 5;
+  let startPage = Math.max(1, currentPage - 2);
+  let endPage = Math.min(pages, startPage + maxPagesShown - 1);
+  if (endPage - startPage < maxPagesShown - 1) startPage = Math.max(1, endPage - maxPagesShown + 1);
+
+  for (let i = startPage; i <= endPage; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'page-btn' + (i === currentPage ? ' active' : '');
+    btn.textContent = i;
+    btn.onclick = ((pg) => () => { currentPage = pg; renderTable(); })(i);
+    btnContainer.appendChild(btn);
+  }
+
+  const nextBtn = document.createElement('button');
+  nextBtn.className = 'page-btn';
+  nextBtn.textContent = '→';
+  nextBtn.disabled = currentPage === pages;
+  nextBtn.onclick = () => { currentPage++; renderTable(); };
+  btnContainer.appendChild(nextBtn);
+}
+
+// ══════════════════════════════════════════
+//  EVENT HANDLERS
+// ══════════════════════════════════════════
+document.getElementById('monthBtns').addEventListener('click', e => {
+  const btn = e.target.closest('.month-btn');
+  if (!btn) return;
+  document.querySelectorAll('.month-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedMonth = +btn.dataset.month;
+  updateKPIs();
+  buildDonut();
+  buildOwnershipCards();
+  renderTable();
+});
+
+document.getElementById('ownershipFilter').addEventListener('change', e => {
+  ownerFilter = e.target.value;
+  currentPage = 1;
+  buildOwnershipCards();
+  renderTable();
+});
+
+document.getElementById('statusFilter').addEventListener('change', e => {
+  statusFilter = e.target.value;
+  currentPage = 1;
+  renderTable();
+});
+
+document.getElementById('searchInput').addEventListener('input', e => {
+  searchQuery = e.target.value;
+  currentPage = 1;
+  renderTable();
+});
+
+document.getElementById('sortSelect').addEventListener('change', e => {
+  sortMode = e.target.value;
+  currentPage = 1;
+  renderTable();
+});
+
+// ══════════════════════════════════════════
+//  FILE UPLOAD (live refresh)
+// ══════════════════════════════════════════
+document.getElementById('fileInput').addEventListener('change', async e => {
+  const files = Array.from(e.target.files);
+  if (!files.length) return;
+  alert('File upload parsing requires the SheetJS library to be connected. For now the dashboard shows the last loaded data. Contact your admin to enable live refresh.');
+  e.target.value = '';
+});
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+Chart.defaults.color = '#8b949e';
+Chart.defaults.font.family = 'Inter';
+buildCharts();
+updateKPIs();
+buildOwnershipCards();
+renderTable();
+</script>
+</body>
+</html>
